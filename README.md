@@ -144,7 +144,7 @@ separator (which separates the major unit from the minor unit).
 ``` ruby
 Money::Currency.new("USD").minor_units  # => 2
 Money::Currency.new("JPY").minor_units  # => 0
-Money::Currency.new("MGA").minor_units  # => 1
+Money::Currency.new("KWD").minor_units  # => 3
 ```
 
 ### Convert Currency
