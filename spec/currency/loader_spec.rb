@@ -19,6 +19,12 @@ RSpec.describe Money::Currency::Loader do
     it 'loads the historic iso currency file' do
       expect(subject.load_currencies['eek']['iso_code']).to eq('EEK')
     end
+
+    it 'keeps currencies withdrawn from ISO 4217 loadable' do
+      ['ang', 'bgn', 'byr', 'cuc', 'skk', 'sll', 'zmk'].each do |code|
+        expect(subject.load_currencies[code]['iso_code']).to eq(code.upcase)
+      end
+    end
   end
 
   describe 'load_crypto_currencies' do
