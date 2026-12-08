@@ -12,3 +12,7 @@ path: .gem_rbs_collection
 
 gems:
   - name: bigdecimal
+  # rack 2.2's signatures already declare Rack::Session, so loading rack-session's
+  # as well fails validation with a duplicated declaration.
+  - name: rack-session
+    ignore: true
