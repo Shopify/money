@@ -90,6 +90,7 @@ RSpec.describe 'MoneyColumn' do
 
   it 'raises when assigned an amount beyond the supported magnitude' do
     expect { MoneyRecord.new(price: "1e1000000000") }.to raise_error(ArgumentError, /supported range/)
+    expect { MoneyRecord.new(price: "1e-1000000000") }.to raise_error(ArgumentError, /supported range/)
   end
 
   it 'duplicating the record keeps the money values' do

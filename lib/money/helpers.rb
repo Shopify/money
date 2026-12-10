@@ -8,9 +8,9 @@ class Money
 
     DECIMAL_ZERO = BigDecimal(0).freeze
     MAX_DECIMAL = 21
-    # Largest supported BigDecimal#exponent (number of integer digits). Rejects
-    # values like "1e1000000000" that are cheap to store but expand into huge
-    # Integers or Strings in #subunits or #to_s.
+    # Maximum supported absolute value of BigDecimal#exponent.
+    # This limit rejects compact values such as "1e1000000000" and
+    # "1e-1000000000" before division, #subunits, or #to_s expands them.
     MAX_INTEGER_DIGITS = 1000
 
     def value_to_decimal(num)
@@ -42,9 +42,9 @@ class Money
     end
 
     def check_magnitude!(value)
-      return if value.exponent <= MAX_INTEGER_DIGITS
+      return if value.exponent.abs <= MAX_INTEGER_DIGITS
 
-      raise ArgumentError, "value exceeds the supported range of #{MAX_INTEGER_DIGITS} integer digits"
+      raise ArgumentError, "value exponent exceeds the supported range of +/-#{MAX_INTEGER_DIGITS}"
     end
 
     def value_to_currency(currency)

@@ -3,6 +3,8 @@
 class Money
   class Allocator < SimpleDelegator
     ONE: BigDecimal
+    MAX_WEIGHT_DIGITS: Integer
+    MAX_RATIONAL_COMPONENT: Integer
 
     def initialize: (Money money) -> void
     def allocate: (Array[Numeric] splits, ?Symbol strategy) -> Array[Money]
@@ -19,6 +21,7 @@ class Money
     # Kernel methods needed
     def raise: (singleton(ArgumentError) exception, String message) -> bot
     def Rational: (Integer | Numeric numerator, ?Integer | Numeric denominator) -> Rational
+    def BigDecimal: (String value) -> BigDecimal
 
     private
 
@@ -27,6 +30,9 @@ class Money
     def amounts_from_splits: (Numeric allocations, Array[Numeric] splits, ?Integer subunits_to_split) -> [Array[Hash[Symbol, Numeric]], Integer]
     def all_rational?: (Array[Numeric] splits) -> bool
     def rank_by_nearest: (Array[Hash[Symbol, Numeric]] amounts) -> Array[Integer]
-    def rationalize: (Numeric number) -> Rational
+    def rationalize: (Numeric | String number) -> Rational
+    def rationalize_decimal: (BigDecimal decimal) -> Rational
+    def check_rational_bounds!: (Rational rational) -> void
+    def check_component_bound!: (Integer component) -> void
   end
 end
