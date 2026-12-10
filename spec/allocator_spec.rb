@@ -263,6 +263,74 @@ RSpec.describe "Allocator" do
       expect(monies[5]).to eq(Money.new(5861, "JPY")) # <-- gets 1 yen
     end
 
+    describe "weight bounds" do
+      let(:max_digits) { Money::Allocator::MAX_WEIGHT_DIGITS }
+
+      it "raises on BigDecimal weights with out-of-range exponents" do
+        expect { new_allocator(10).allocate([BigDecimal("1e1000000000")]) }.to raise_error(ArgumentError, /supported range/)
+        expect { new_allocator(10).allocate([BigDecimal("1e-1000000000")]) }.to raise_error(ArgumentError, /supported range/)
+      end
+
+      it "raises on BigDecimal weights exceeding supported precision" do
+        too_many_digits = BigDecimal("0." + ("1" * (max_digits + 1)))
+        expect { new_allocator(10).allocate([too_many_digits]) }.to raise_error(ArgumentError, /supported precision/)
+
+        too_many_fractional_digits = BigDecimal("1e-#{max_digits + 1}")
+        expect { new_allocator(10).allocate([too_many_fractional_digits]) }.to raise_error(ArgumentError, /supported precision/)
+      end
+
+      it "raises on non-finite Float and BigDecimal weights" do
+        expect { new_allocator(10).allocate([Float::NAN]) }.to raise_error(ArgumentError, /must be finite/)
+        expect { new_allocator(10).allocate([Float::INFINITY]) }.to raise_error(ArgumentError, /must be finite/)
+        expect { new_allocator(10).allocate([-Float::INFINITY]) }.to raise_error(ArgumentError, /must be finite/)
+        expect { new_allocator(10).allocate([BigDecimal("NaN")]) }.to raise_error(ArgumentError, /must be finite/)
+        expect { new_allocator(10).allocate([BigDecimal("Infinity")]) }.to raise_error(ArgumentError, /must be finite/)
+        expect { new_allocator(10).allocate([BigDecimal("-Infinity")]) }.to raise_error(ArgumentError, /must be finite/)
+      end
+
+      it "raises on String weights with out-of-range exponents, excessive precision, or invalid format" do
+        expect { new_allocator(10).allocate(["1e1000000000"]) }.to raise_error(ArgumentError, /supported range/)
+        expect { new_allocator(10).allocate(["1e-1000000000"]) }.to raise_error(ArgumentError, /supported range/)
+        expect { new_allocator(10).allocate(["0." + ("1" * (max_digits + 1))]) }.to raise_error(ArgumentError, /supported precision/)
+        expect { new_allocator(10).allocate(["invalid"]) }.to raise_error(ArgumentError)
+      end
+
+      it "accepts valid String decimal weights" do
+        expect(new_allocator(10).allocate(["0.25", "0.75"])).to eq([Money.new(2.50), Money.new(7.50)])
+      end
+
+      it "raises on Rational weights whose numerator or denominator exceeds the bound" do
+        over = 10**(max_digits + 1)
+        expect { new_allocator(10).allocate([Rational(1, over)]) }.to raise_error(ArgumentError, /supported range/)
+        expect { new_allocator(10).allocate([Rational(over, 1)]) }.to raise_error(ArgumentError, /supported range/)
+        expect { new_allocator(10).allocate([Rational(-over, 1)]) }.to raise_error(ArgumentError, /supported range/)
+      end
+
+      it "raises on Integer weights exceeding the bound" do
+        over = 10**(max_digits + 1)
+        expect { new_allocator(10).allocate([over]) }.to raise_error(ArgumentError, /supported range/)
+        expect { new_allocator(10).allocate([-over]) }.to raise_error(ArgumentError, /supported range/)
+      end
+
+      it "raises on unsupported weight types" do
+        expect { new_allocator(10).allocate([nil]) }.to raise_error(ArgumentError, /could not parse as allocation weight/)
+        expect { new_allocator(10).allocate([Object.new]) }.to raise_error(ArgumentError, /could not parse as allocation weight/)
+      end
+
+      it "accepts weights at the supported boundary" do
+        tiny = BigDecimal("1e-#{max_digits}")
+        expect(new_allocator(10).allocate([tiny, BigDecimal("1") - tiny], :nearest)).to eq([Money.new(0), Money.new(10)])
+
+        limit = 10**max_digits
+        expect(new_allocator(10).allocate([Rational(1, limit), Rational(limit - 1, limit)], :nearest)).to eq([Money.new(0), Money.new(10)])
+      end
+
+      it "does not mutate the caller splits array" do
+        splits = [0.25, 0.75]
+        new_allocator(10).allocate(splits)
+        expect(splits).to eq([0.25, 0.75])
+      end
+    end
   end
 
   describe 'allocate_max_amounts' do

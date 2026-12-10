@@ -2,6 +2,7 @@
 
 require 'delegate'
 require 'bigdecimal'
+require_relative 'helpers'
 
 class Money
   class Allocator < SimpleDelegator
@@ -10,6 +11,9 @@ class Money
     end
 
     ONE = BigDecimal("1")
+    MAX_WEIGHT_DIGITS = Helpers::MAX_INTEGER_DIGITS
+    MAX_RATIONAL_COMPONENT = 10**MAX_WEIGHT_DIGITS
+    private_constant :MAX_RATIONAL_COMPONENT
 
     # Allocates money between different parties without losing subunits. A "subunit"
     # in this context is the smallest unit of a currency that can be divided no
@@ -66,7 +70,7 @@ class Money
 
       strategy ||= Money::Config.current.default_allocation_strategy
 
-      splits.map! { |split| rationalize(split) }
+      splits = splits.map { |split| rationalize(split) }
       allocations = splits.inject(0, :+)
 
       if (allocations - ONE) > Float::EPSILON
@@ -185,10 +189,48 @@ class Money
     end
 
     def rationalize(number)
-      return number if number.is_a?(Rational)
+      case number
+      when Rational
+        check_rational_bounds!(number)
+        number
+      when Integer
+        check_component_bound!(number)
+        number.to_r
+      when Float
+        raise ArgumentError, "allocation weight must be finite" unless number.finite?
 
-      # Float#to_r preserves float imprecision (0.98.to_r != 49/50).
-      number.to_s.to_r
+        # Float#to_r preserves binary float imprecision (0.98.to_r != 49/50).
+        number.to_s.to_r
+      when BigDecimal
+        rationalize_decimal(number)
+      when String
+        rationalize_decimal(BigDecimal(number))
+      else
+        raise ArgumentError, "could not parse as allocation weight #{number.inspect}"
+      end
+    end
+
+    def rationalize_decimal(decimal)
+      raise ArgumentError, "allocation weight must be finite" unless decimal.finite?
+
+      Helpers.check_magnitude!(decimal)
+      _sign, digits, _base, exponent = decimal.split
+      if digits.length > MAX_WEIGHT_DIGITS || (digits.length - exponent) > MAX_WEIGHT_DIGITS
+        raise ArgumentError, "allocation weight exceeds the supported precision of #{MAX_WEIGHT_DIGITS} digits"
+      end
+
+      decimal.to_r
+    end
+
+    def check_rational_bounds!(rational)
+      check_component_bound!(rational.numerator)
+      check_component_bound!(rational.denominator)
+    end
+
+    def check_component_bound!(component)
+      return if component.abs <= MAX_RATIONAL_COMPONENT
+
+      raise ArgumentError, "allocation weight exceeds the supported range of #{MAX_WEIGHT_DIGITS} digits"
     end
   end
 end
