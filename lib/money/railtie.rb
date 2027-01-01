@@ -2,6 +2,11 @@
 
 class Money
   class Railtie < Rails::Railtie
+    ActiveSupport.on_load(:active_record) do
+      require_relative '../money_column/currency_type'
+      ActiveRecord::Type.register(:currency, MoneyColumn::CurrencyType)
+    end
+
     initializer "shopify-money.setup_active_job_serializer" do
       ActiveSupport.on_load(:active_job) do
         if defined?(ActiveJob::Serializers)

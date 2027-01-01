@@ -261,6 +261,17 @@ class Order < ApplicationRecord
 end
 ```
 
+A currency column can also be declared as an ActiveRecord attribute:
+
+```ruby
+class ExchangeRate < ApplicationRecord
+  attribute :base, :currency
+end
+```
+
+The attribute reads as a `Money::Currency` and stores its ISO code. It accepts
+currency codes, `Money::Currency` instances, and `nil`.
+
 ### Options
 
 | option | type |  description |
