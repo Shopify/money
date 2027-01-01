@@ -14,6 +14,11 @@ module MoneyColumn
     def serialize: (Money? money) -> BigDecimal?
   end
 
+  class CurrencyType < ActiveRecord::Type::String
+    def cast: (untyped value) -> Money::Currency?
+    def serialize: (untyped value) -> String?
+  end
+
   module ActiveRecordHooks
     def self.included: (Class base) -> void
 
